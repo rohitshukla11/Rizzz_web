@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rizzz.fun — Predict Viral Reels, Win Crypto</title>
+  <meta name="description" content="The world's first gasless prediction market for short-form video. Stake on what goes viral. Early callers win up to 5×.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #080808;
+      --surface: #111111;
+      --elevated: #1A1A1A;
+      --yellow: #F5FF00;
+      --coral: #FF4D4D;
+      --blue: #00E5FF;
+      --text: #F0F0F0;
+      --muted: #555555;
+      --border: rgba(255,255,255,0.07);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Particle Canvas */
+    #particles {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      #particles {
+        display: none;
+      }
+    }
+
+    /* Floating Reel Cards */
+    .reel-cards-container {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    @media (max-width: 768px) {
+      .reel-cards-container {
+        display: block;
+      }
+    }
+
+    .reel-card {
+      position: absolute;
+      border-radius: 10px;
+      background: linear-gradient(
+        160deg, 
+        rgba(255,255,255,0.03) 0%, 
+        rgba(245,255,0,0.02) 100%
+      );
+      border: 1px solid rgba(245,255,0,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      will-change: transform;
+      transition: border-color 300ms, box-shadow 300ms, opacity 300ms;
+    }
+
+    .reel-card.near {
+      border-color: rgba(245,255,0,0.2);
+      box-shadow: 0 0 40px rgba(245,255,0,0.1);
+      opacity: 0.5 !important;
+    }
+
+    .reel-card.glowing {
+      box-shadow: 0 0 30px rgba(245,255,0,0.08), 
+                  inset 0 0 20px rgba(245,255,0,0.03);
+    }
+
+    .reel-card .play {
+      width: 0;
+      height: 0;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+      border-left: 14px solid rgba(245,255,0,0.25);
+      margin-bottom: 12px;
+    }
+
+    .reel-card .views {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8px;
+      color: rgba(245,255,0,0.25);
+      letter-spacing: 0.05em;
+    }
+
+    /* Click Burst Effect */
+    .click-burst {
+      position: fixed;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      border: 2px solid #F5FF00;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 9999;
+      animation: burst 600ms ease-out forwards;
+    }
+
+    @keyframes burst {
+      0%   { width: 4px; height: 4px; opacity: 1; }
+      100% { width: 120px; height: 120px; opacity: 0; 
+             margin-left: -58px; margin-top: -58px; }
+    }
+
+    /* Sticky Header */
+    .sticky-header {
+      position: fixed;
+      top: -60px;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: rgba(8, 8, 8, 0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(245, 255, 0, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      z-index: 1000;
+      transition: top 0.3s ease-out;
+    }
+
+    .sticky-header.visible {
+      top: 0;
+    }
+
+    .sticky-header .wordmark {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      color: white;
+      text-decoration: none;
+    }
+
+    .sticky-header .counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sticky-header .cta-btn {
+      background: var(--yellow);
+      color: #000;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 20px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    /* Section Styles */
+    section {
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero Section */
+    #hero {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      --gx: 50%;
+      --gy: 50%;
+      background: 
+        radial-gradient(
+          600px circle at var(--gx) var(--gy),
+          rgba(245,255,0,0.07) 0%,
+          rgba(245,255,0,0.02) 40%,
+          transparent 70%
+        ),
+        #080808;
+    }
+
+    @media (max-width: 768px) {
+      #hero {
+        --gx: 50%;
+        --gy: 30%;
+      }
+    }
+
+    /* Scanline Overlay */
+    #hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+    }
+
+    /* Glitch Animation */
+    @keyframes glitch {
+      0%   { transform: translate(0); clip-path: none; }
+      20%  { transform: translate(-3px, 1px); 
+             clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%); 
+             color: #00E5FF; }
+      21%  { transform: translate(3px, -1px); 
+             clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+             color: #FF4D4D; }
+      22%  { transform: translate(0); clip-path: none; color: #F5FF00; }
+      100% { transform: translate(0); clip-path: none; color: #F5FF00; }
+    }
+
+    .hero-yellow-line {
+      will-change: transform, clip-path, color;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      width: 100%;
+      max-width: 900px;
+      padding: 0 24px;
+    }
+
+    .eyebrow-badge {
+      display: inline-block;
+      background: rgba(245, 255, 0, 0.08);
+      border: 1px solid rgba(245, 255, 0, 0.2);
+      color: var(--yellow);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      padding: 8px 16px;
+      border-radius: 999px;
+      margin-bottom: 32px;
+    }
+
+    .hero h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 10vw, 130px);
+      line-height: 0.88;
+      color: white;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 .yellow {
+      color: var(--yellow);
+    }
+
+    .hero-subheadline {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 20px auto 0;
+      line-height: 1.6;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 36px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: #000;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 16px 32px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.04);
+      background: #EAEF00;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 16px 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      z-index: 2;
+    }
+
+    .scroll-indicator .chevron {
+      font-size: 24px;
+      color: var(--muted);
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(10px); }
+    }
+
+    .scroll-indicator .text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Ticker Strip */
+    .ticker-strip {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: rgba(8, 8, 8, 0.95);
+      border-top: 1px solid rgba(245, 255, 0, 0.1);
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .ticker-content {
+      display: inline-block;
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 16px 0;
+      animation: marquee 30s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Section Headings */
+    .section-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 56px;
+      color: white;
+      text-align: center;
+      margin-bottom: 16px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s ease-out;
+    }
+
+    .section-heading.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-subtext {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 40px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s ease-out 0.1s;
+    }
+
+    .section-subtext.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Step Cards */
+    .steps-container {
+      padding: 60px 0;
+    }
+
+    .step-card {
+      min-height: 80vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding: 80px 48px;
+      margin-bottom: 0;
+    }
+
+    .step-card:nth-child(1) {
+      background: #0F0F0A;
+      z-index: 3;
+    }
+
+    .step-card:nth-child(2) {
+      background: #0A0A08;
+      z-index: 2;
+    }
+
+    .step-card:nth-child(3) {
+      background: #080808;
+      z-index: 1;
+    }
+
+    .step-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 140px;
+      color: rgba(245, 255, 0, 0.08);
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .step-card:nth-child(odd) .step-number {
+      left: 48px;
+    }
+
+    .step-card:nth-child(even) .step-number {
+      right: 48px;
+    }
+
+    .step-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .step-content > div:first-child {
+      padding-left: 100px;
+    }
+
+    .step-card:nth-child(even) .step-content > div:first-child {
+      padding-left: 0;
+      padding-right: 100px;
+    }
+
+    .step-card:nth-child(even) .step-content {
+      direction: rtl;
+    }
+
+    .step-card:nth-child(even) .step-content > * {
+      direction: ltr;
+    }
+
+    .step-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .step-label {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .step-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 40px;
+      color: white;
+      margin-bottom: 12px;
+    }
+
+    .step-body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .step-visual {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 0;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .step-video {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+    }
+
+    .step-video-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .step-video-container video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .step-video-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.3) 100%);
+      pointer-events: none;
+    }
+
+    /* Challenge Card Mockup */
+    .challenge-card {
+      aspect-ratio: 16/9;
+      background: linear-gradient(135deg, #1A1A1A 0%, #0A0A0A 100%);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .challenge-card .thumbnail {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+      position: relative;
+    }
+
+    .challenge-card .badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--coral);
+      color: white;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .challenge-card .multiplier-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: var(--yellow);
+      color: #000;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Interactive Demo Section */
+    .demo-section {
+      padding: 120px 0;
+      background: var(--bg);
+    }
+
+    .demo-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .demo-card {
+      aspect-ratio: 9/16;
+      max-height: 500px;
+      background: var(--surface);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .demo-card-a {
+      background: linear-gradient(135deg, #1A0A00 0%, #2A1500 100%);
+    }
+
+    .demo-card-b {
+      background: linear-gradient(135deg, #001A10 0%, #001A20 100%);
+    }
+
+    .demo-card .play-button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .demo-card .play-button::before {
+      content: '';
+      width: 0;
+      height: 0;
+      border-left: 20px solid white;
+      border-top: 12px solid transparent;
+      border-bottom: 12px solid transparent;
+      margin-left: 4px;
+    }
+
+    .demo-card-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
+      padding: 24px;
+    }
+
+    .demo-creator {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: white;
+      margin-bottom: 4px;
+    }
+
+    .demo-likes {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .demo-predict-btn {
+      margin-top: 16px;
+      background: transparent;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .demo-odds {
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .stake-input-row {
+      max-width: 400px;
+      margin: 32px auto;
+      text-align: center;
+    }
+
+    .stake-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .stake-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stake-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      color: white;
+      text-align: center;
+    }
+
+    .stake-input:focus {
+      outline: none;
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px rgba(245, 255, 0, 0.1);
+    }
+
+    .unit-toggle {
+      display: flex;
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .unit-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .unit-btn.active {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    .payout-preview {
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .payout-preview .label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .payout-preview .amount {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px;
+      color: var(--yellow);
+    }
+
+    .place-prediction-btn {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      display: block;
+      background: var(--yellow);
+      color: #000;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      padding: 18px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .place-prediction-btn:hover {
+      transform: scale(1.02);
+      background: #EAEF00;
+    }
+
+    /* Success Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px;
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .checkmark {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+    }
+
+    .checkmark svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .checkmark path {
+      stroke: var(--yellow);
+      stroke-width: 4;
+      fill: none;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: drawCheckmark 0.6s ease-out forwards;
+    }
+
+    @keyframes drawCheckmark {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .modal-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      color: var(--yellow);
+      margin-bottom: 16px;
+    }
+
+    .modal-text {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .modal-amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      color: var(--yellow);
+      margin: 16px 0;
+    }
+
+    .countdown {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      color: white;
+      margin: 24px 0;
+    }
+
+    /* Stats Section */
+    .stats-section {
+      padding: 120px 0;
+      background: var(--bg);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 48px;
+      margin-bottom: 48px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(48px, 6vw, 80px);
+      color: white;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .stats-footer {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 32px;
+    }
+
+    /* Waitlist Form Section */
+    .waitlist-section {
+      padding: 120px 0;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .waitlist-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at center, rgba(245,255,0,0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .waitlist-form-container {
+      max-width: 560px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .waitlist-eyebrow {
+      display: inline-block;
+      background: var(--coral);
+      color: #000;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .waitlist-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(48px, 6vw, 72px);
+      color: white;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .waitlist-subtext {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .waitlist-counter {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .waitlist-counter .number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 48px;
+      color: var(--yellow);
+    }
+
+    .waitlist-counter .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .progress-container {
+      margin-bottom: 32px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--yellow);
+      border-radius: 999px;
+      width: 0;
+      transition: width 1s ease-out;
+    }
+
+    .progress-fill.animate {
+      width: 28.48%;
+    }
+
+    .top-500-marker {
+      position: absolute;
+      left: 5%;
+      top: -8px;
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid var(--yellow);
+    }
+
+    .top-500-tooltip {
+      position: absolute;
+      left: 5%;
+      bottom: 100%;
+      transform: translateX(-50%);
+      margin-bottom: 8px;
+      background: var(--yellow);
+      color: #000;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .waitlist-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+
+    .input-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: rgba(10, 10, 10, 0.5);
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: var(--yellow);
+      color: #000;
+      font-weight: 500;
+    }
+
+    .waitlist-input {
+      width: 100%;
+      background: #0A0A0A;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: white;
+      margin-bottom: 16px;
+    }
+
+    .waitlist-input:focus {
+      outline: none;
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px rgba(245, 255, 0, 0.1);
+    }
+
+    .waitlist-submit {
+      width: 100%;
+      background: var(--yellow);
+      color: #000;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      padding: 18px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .waitlist-submit:hover {
+      transform: scale(1.02);
+      background: #EAEF00;
+    }
+
+    .share-row {
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    .share-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .share-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .share-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .share-btn:hover {
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    .share-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .success-state {
+      text-align: center;
+      display: none;
+    }
+
+    .success-state.show {
+      display: block;
+    }
+
+    .success-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 56px;
+      color: var(--yellow);
+      margin-bottom: 16px;
+    }
+
+    .success-position {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      color: white;
+      margin-bottom: 32px;
+    }
+
+    .referral-link-box {
+      background: #0A0A0A;
+      border: 1px solid rgba(245, 255, 0, 0.15);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .referral-url {
+      flex: 1;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      padding: 6px 12px;
+      background: transparent;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 24px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer .wordmark {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      color: white;
+    }
+
+    .footer .powered {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .footer .social {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer .social:hover {
+      color: var(--yellow);
+    }
+
+    /* Mobile CTA Bar */
+    .mobile-cta-bar {
+      position: fixed;
+      bottom: -80px;
+      left: 0;
+      right: 0;
+      height: 72px;
+      background: rgba(8, 8, 8, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(245, 255, 0, 0.15);
+      padding: 12px 24px;
+      z-index: 999;
+      transition: bottom 0.3s ease-out;
+    }
+
+    .mobile-cta-bar.visible {
+      bottom: 0;
+    }
+
+    .mobile-cta-bar .btn-primary {
+      width: 100%;
+      text-align: center;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: clamp(48px, 12vw, 80px);
+      }
+
+      .hero-buttons {
+        flex-direction: column;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        width: 100%;
+      }
+
+      .step-card {
+        min-height: auto;
+        padding: 40px 24px;
+        margin-bottom: 0;
+        position: relative;
+      }
+
+      .step-content {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .step-number {
+        font-size: 100px;
+        left: 24px !important;
+        right: auto !important;
+        top: 20px;
+        transform: none;
+      }
+
+      .step-content > div:first-child {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+      .step-card:nth-child(even) .step-content {
+        direction: ltr;
+      }
+
+      .demo-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 32px;
+      }
+
+      .footer {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+
+      .sticky-header {
+        padding: 0 24px;
+      }
+
+      .sticky-header .counter {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Particle Canvas -->
+  <canvas id="particles"></canvas>
+  
+  <!-- Floating Reel Cards -->
+  <div class="reel-cards-container" id="reelsContainer"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky-header" id="stickyHeader">
+    <a href="#" class="wordmark">RIZZZ.</a>
+    <span class="counter" id="headerCounter">2,848 waiting</span>
+    <a href="#waitlist" class="cta-btn">JOIN WAITLIST →</a>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="eyebrow-badge">EARLY ACCESS · LIMITED SPOTS</div>
+      <h1>
+        PREDICT VIRAL<br>
+        REELS.<br>
+        <span class="yellow hero-yellow-line">WIN CRYPTO.</span>
+      </h1>
+      <p class="hero-subheadline">
+        The world's first gasless prediction market for short-form video.
+        Stake on what goes viral. Early callers win up to 5×.
+      </p>
+      <div class="hero-buttons">
+        <a href="#waitlist" class="btn-primary">JOIN THE WAITLIST →</a>
+        <button class="btn-secondary" onclick="scrollToSection('how-it-works')">SEE HOW IT WORKS ↓</button>
+      </div>
+    </div>
+    <div class="scroll-indicator">
+      <div class="chevron">↓</div>
+      <div class="text">SCROLL</div>
+    </div>
+    <div class="ticker-strip">
+      <div class="ticker-content">
+        ⚡ $1.2M+ VOLUME  ·  🎯 12,400 PLAYERS  ·  🔴 847 PREDICTIONS LIVE NOW  ·  🏆 5× MAX MULTIPLIER  ·  ✅ ZERO GAS FEES  ·  ⚡ $1.2M+ VOLUME  ·  🎯 12,400 PLAYERS  ·  🔴 847 PREDICTIONS LIVE NOW  ·  🏆 5× MAX MULTIPLIER  ·  ✅ ZERO GAS FEES  ·
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section class="steps-container" id="how-it-works">
+    <div class="container">
+      <h2 class="section-heading">HOW IT WORKS</h2>
+      <p class="section-subtext">Three steps. No wallet experience needed.</p>
+
+      <div class="step-card">
+        <div class="step-number">01</div>
+        <div class="step-content">
+          <div>
+            <div class="step-icon">🎬</div>
+            <div class="step-label">BROWSE</div>
+            <h3 class="step-heading">FIND A CHALLENGE</h3>
+            <p class="step-body">
+              Browse live challenges — dance-offs, cooking hacks, pet tricks. 
+              Each challenge has 2–10 competing videos.
+            </p>
+          </div>
+          <div class="step-visual">
+            <div class="step-video-container">
+              <video class="step-video" autoplay muted loop playsinline>
+                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+              </video>
+              <div class="step-video-overlay"></div>
+              <div class="badge" style="position: absolute; top: 12px; right: 12px; background: var(--coral); color: white; font-family: 'Bebas Neue', sans-serif; font-size: 12px; padding: 4px 12px; border-radius: 999px; z-index: 2;">LIVE</div>
+              <div class="multiplier-badge" style="position: absolute; top: 12px; left: 12px; background: var(--yellow); color: #000; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700; z-index: 2;">5×</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">02</div>
+        <div class="step-content">
+          <div>
+            <div class="step-icon">⚡</div>
+            <div class="step-label">STAKE</div>
+            <h3 class="step-heading">PICK YOUR WINNER</h3>
+            <p class="step-body">
+              Stake any amount on the video you think will go viral.
+              The earlier you predict, the higher your potential payout.
+              Up to 5× for early callers.
+            </p>
+          </div>
+          <div class="step-visual">
+            <div class="step-video-container">
+              <video class="step-video" autoplay muted loop playsinline>
+                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" type="video/mp4">
+              </video>
+              <div class="step-video-overlay"></div>
+              <div style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%); padding: 24px; z-index: 2;">
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; color: white; text-align: center; margin-bottom: 12px;">$10</div>
+                <div style="text-align: center; margin-bottom: 16px;">
+                  <span style="color: var(--yellow); font-family: 'JetBrains Mono', monospace; font-size: 12px;">EARLY · 4.2×</span>
+                </div>
+                <button style="width: 100%; background: var(--yellow); color: #000; border: none; padding: 12px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-weight: 700; cursor: pointer;">STAKE NOW</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-number">03</div>
+        <div class="step-content">
+          <div>
+            <div class="step-icon">🏆</div>
+            <div class="step-label">WIN</div>
+            <h3 class="step-heading">COLLECT YOUR WINNINGS</h3>
+            <p class="step-body">
+              When the challenge ends, winners get paid automatically.
+              No gas fees. No waiting. Powered by Yellow Network's 
+              ERC-7824 gasless settlement.
+            </p>
+          </div>
+          <div class="step-visual">
+            <div class="step-video-container" style="border: 2px solid var(--yellow); box-shadow: 0 0 20px rgba(245,255,0,0.2);">
+              <video class="step-video" autoplay muted loop playsinline>
+                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
+              </video>
+              <div class="step-video-overlay"></div>
+              <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 2;">
+                <div style="font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--yellow); margin-bottom: 12px;">YOU WON</div>
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; color: var(--yellow); margin-bottom: 8px;">+$124.50</div>
+                <div style="font-family: 'DM Sans', sans-serif; font-size: 13px; color: rgba(255,255,255,0.8);">4.2× multiplier applied</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Demo Section -->
+  <section class="demo-section" id="demo">
+    <div class="container">
+      <h2 class="section-heading">TRY A PREDICTION</h2>
+      <p class="section-subtext">No wallet needed. See how it works.</p>
+
+      <div class="demo-cards">
+        <div class="demo-card demo-card-a">
+          <div class="play-button"></div>
+          <div class="demo-card-overlay">
+            <div class="demo-creator">@dancequeen</div>
+            <div class="demo-likes">2.4M</div>
+          </div>
+        </div>
+        <div class="demo-card demo-card-b">
+          <div class="play-button"></div>
+          <div class="demo-card-overlay">
+            <div class="demo-creator">@cookmaster</div>
+            <div class="demo-likes">1.8M</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-bottom: 16px;">
+        <button class="demo-predict-btn" onclick="selectCard('a')">PREDICT THIS ONE</button>
+        <div class="demo-odds">EARLY · 3.8×</div>
+      </div>
+      <div style="text-align: center;">
+        <button class="demo-predict-btn" onclick="selectCard('b')">PREDICT THIS ONE</button>
+        <div class="demo-odds">LATE · 1.2×</div>
+      </div>
+
+      <div class="stake-input-row">
+        <div class="stake-label">YOUR STAKE:</div>
+        <div class="stake-input-group">
+          <input type="number" class="stake-input" id="stakeInput" value="10" min="1" oninput="updatePayout()">
+          <div class="unit-toggle">
+            <button class="unit-btn active" onclick="setUnit('USDC')">USDC</button>
+            <button class="unit-btn" onclick="setUnit('ETH')">ETH</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="payout-preview">
+        <div class="label">IF YOU WIN:</div>
+        <div class="amount" id="payoutAmount">$38.00 (3.8×)</div>
+      </div>
+
+      <button class="place-prediction-btn" onclick="placePrediction()">PLACE PREDICTION</button>
+    </div>
+  </section>
+
+  <!-- Stats Section -->
+  <section class="stats-section" id="stats">
+    <div class="container">
+      <h2 class="section-heading">RIZZZ BY THE NUMBERS</h2>
+      
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-number" data-target="1200000">$1.2M+</div>
+          <div class="stat-label">TOTAL VOLUME</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" data-target="12400">12,400</div>
+          <div class="stat-label">ACTIVE PLAYERS</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" data-target="5">5×</div>
+          <div class="stat-label">MAX MULTIPLIER</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" data-target="2">&lt;2 SEC</div>
+          <div class="stat-label">SETTLEMENT TIME</div>
+        </div>
+      </div>
+
+      <div class="stats-footer">
+        ⚡ Powered by Yellow Network · ERC-7824 · Gasless · On-chain settlement
+      </div>
+    </div>
+  </section>
+
+  <!-- Waitlist Form Section -->
+  <section class="waitlist-section" id="waitlist">
+    <div class="waitlist-form-container">
+      <div class="waitlist-eyebrow">LIMITED SPOTS</div>
+      <h2 class="waitlist-heading">SECURE YOUR EDGE</h2>
+      <p class="waitlist-subtext">
+        First 500 members get permanent 5× early-caller boost. 
+        2,848 people are already waiting.
+      </p>
+
+      <div class="waitlist-counter">
+        <div class="number" id="waitlistCounter">2,848</div>
+        <div class="label">ALREADY WAITING</div>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-labels">
+          <span>0</span>
+          <span>10,000 CAP</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="top-500-marker">
+            <div class="top-500-tooltip">5× BOOST</div>
+          </div>
+        </div>
+      </div>
+
+      <form class="waitlist-form" id="waitlistForm" onsubmit="handleWaitlistSubmit(event)">
+        <input 
+          type="email" 
+          class="waitlist-input" 
+          id="waitlistInput" 
+          placeholder="your@email.com"
+          required
+        >
+        <button type="submit" class="waitlist-submit">JOIN WAITLIST →</button>
+      </form>
+
+      <div class="share-row">
+        <div class="share-label">Share & move up the list:</div>
+        <div class="share-buttons">
+          <button class="share-btn" onclick="shareToTwitter()" aria-label="Share on X/Twitter">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </button>
+          <button class="share-btn" onclick="shareToTelegram()" aria-label="Share on Telegram">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161l-1.89 8.9c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.14.18-.357.295-.6.295-.002 0-.003 0-.005 0l.213-3.054 5.56-5.022c.24-.213-.054-.334-.373-.12l-6.87 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.832.941z"/>
+            </svg>
+          </button>
+          <button class="share-btn" onclick="shareToWhatsApp()" aria-label="Share on WhatsApp">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="success-state" id="successState">
+        <div class="success-heading">YOU'RE IN.</div>
+        <div class="success-position" id="successPosition">Position #2,849 of 10,000</div>
+        <div class="share-label">Share to move up:</div>
+        <div class="referral-link-box">
+          <span class="referral-url" id="referralUrl">https://early.rizzz.fun?ref=XXXXXX</span>
+          <button class="copy-btn" onclick="copyReferralLink()">COPY</button>
+        </div>
+        <div class="share-buttons" style="justify-content: center; margin-top: 16px;">
+          <button class="share-btn" onclick="shareToTwitter()">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </button>
+          <button class="share-btn" onclick="shareToTelegram()">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161l-1.89 8.9c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.14.18-.357.295-.6.295-.002 0-.003 0-.005 0l.213-3.054 5.56-5.022c.24-.213-.054-.334-.373-.12l-6.87 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.832.941z"/>
+            </svg>
+          </button>
+          <button class="share-btn" onclick="shareToWhatsApp()">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="wordmark">RIZZZ.</div>
+    <div class="powered">Powered by Yellow Network · ERC-7824</div>
+    <a href="https://twitter.com/Rizzz_fun" class="social" target="_blank" rel="noopener noreferrer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+      </svg>
+    </a>
+  </footer>
+
+  <!-- Mobile CTA Bar -->
+  <div class="mobile-cta-bar" id="mobileCTA">
+    <a href="#waitlist" class="btn-primary">JOIN WAITLIST →</a>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal-overlay" id="successModal">
+    <div class="modal-card">
+      <div class="checkmark">
+        <svg viewBox="0 0 100 100">
+          <path d="M20 50 L40 70 L80 30" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="modal-heading">PREDICTION PLACED!</div>
+      <div class="modal-text" id="modalText">You staked $10 USDC on @dancequeen at 3.8×</div>
+      <div class="modal-amount" id="modalAmount">Potential win: $38.00</div>
+      <div class="countdown" id="countdown">Results in: 47:23</div>
+      <a href="#waitlist" class="btn-primary" style="margin-top: 24px;">JOIN WAITLIST TO DO THIS FOR REAL →</a>
+    </div>
+  </div>
+
+  <script>
+    let isPageVisible = true;
+    document.addEventListener('visibilitychange', () => {
+      isPageVisible = !document.hidden;
+    });
+
+    // Layer 1: Mouse-Tracking Radial Glow
+    function initMouseGlow() {
+      const hero = document.getElementById('hero');
+      if (!hero || window.innerWidth <= 768) return;
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let currentX = mouseX;
+      let currentY = mouseY;
+
+      hero.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+      });
+
+      function animateGlow() {
+        if (!isPageVisible) {
+          requestAnimationFrame(animateGlow);
+          return;
+        }
+        currentX += (mouseX - currentX) * 0.08;
+        currentY += (mouseY - currentY) * 0.08;
+        hero.style.setProperty('--gx', currentX + 'px');
+        hero.style.setProperty('--gy', currentY + 'px');
+        requestAnimationFrame(animateGlow);
+      }
+      animateGlow();
+    }
+
+    // Layer 2: Particle Field
+    function initParticles() {
+      const canvas = document.getElementById('particles');
+      if (!canvas || window.innerWidth <= 768) return;
+
+      const ctx = canvas.getContext('2d');
+      
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      const PARTICLE_COUNT = 80;
+      const particles = Array.from({ length: PARTICLE_COUNT }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 1.5 + 0.3,
+        speedX: (Math.random() - 0.5) * 0.3,
+        speedY: (Math.random() - 0.5) * 0.3,
+        opacity: Math.random() * 0.4 + 0.1,
+        color: Math.random() > 0.85 ? '#F5FF00' : '#ffffff',
+      }));
+
+      let mouse = { x: -9999, y: -9999 };
+      document.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      function drawParticles() {
+        if (!isPageVisible) {
+          requestAnimationFrame(drawParticles);
+          return;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+          // Mouse repulsion
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            const force = (120 - dist) / 120;
+            p.x += (dx / dist) * force * 2;
+            p.y += (dy / dist) * force * 2;
+          }
+
+          p.x += p.speedX;
+          p.y += p.speedY;
+
+          // Wrap edges
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.opacity;
+          ctx.fill();
+        });
+
+        // Draw connecting lines
+        particles.forEach((a, i) => {
+          particles.slice(i + 1).forEach(b => {
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 100) {
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = '#F5FF00';
+              ctx.globalAlpha = (1 - dist / 100) * 0.06;
+              ctx.lineWidth = 0.5;
+              ctx.stroke();
+            }
+          });
+        });
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(drawParticles);
+      }
+      drawParticles();
+    }
+
+    // Layer 3: Improved Floating Reel Cards
+    function initFloatingReels() {
+      const container = document.getElementById('reelsContainer');
+      if (!container) return;
+
+      const cardCount = window.innerWidth <= 768 ? 6 : 18;
+      const cards = [];
+      const sizes = [
+        { w: 70, h: 125 },
+        { w: 90, h: 160 },
+        { w: 110, h: 195 }
+      ];
+      const views = ['1.2M', '847K', '3.4M', '2.1M', '956K', '4.2M'];
+
+      for (let i = 0; i < cardCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'reel-card';
+        const size = sizes[Math.floor(Math.random() * sizes.length)];
+        card.style.width = size.w + 'px';
+        card.style.height = size.h + 'px';
+        
+        // Add inner content
+        const play = document.createElement('div');
+        play.className = 'play';
+        card.appendChild(play);
+        
+        const viewsEl = document.createElement('div');
+        viewsEl.className = 'views';
+        viewsEl.textContent = views[Math.floor(Math.random() * views.length)];
+        card.appendChild(viewsEl);
+
+        // 30% chance of glow
+        if (Math.random() < 0.3) {
+          card.classList.add('glowing');
+        }
+
+        container.appendChild(card);
+        
+        const cardData = {
+          element: card,
+          x: Math.random() * (window.innerWidth - size.w),
+          y: Math.random() * (window.innerHeight - size.h),
+          speedX: (Math.random() - 0.5) * 0.2,
+          speedY: (Math.random() - 0.5) * 0.2 - 0.1, // Upward drift
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 0.3,
+          phaseOffset: Math.random() * Math.PI * 2,
+          baseSpeedX: 0,
+          baseSpeedY: 0,
+          size: size
+        };
+        
+        cards.push(cardData);
+      }
+
+      let mouse = { x: -9999, y: -9999 };
+      document.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      let time = 0;
+      function animate() {
+        if (!isPageVisible) {
+          requestAnimationFrame(animate);
+          return;
+        }
+
+        time += 0.016; // ~60fps
+
+        cards.forEach(card => {
+          // Mouse proximity check
+          const dx = card.x - mouse.x;
+          const dy = card.y - mouse.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const isNear = dist < 200;
+
+          if (isNear) {
+            card.element.classList.add('near');
+            // Slow drift
+            card.speedX *= 0.95;
+            card.speedY *= 0.95;
+            // Tilt toward cursor
+            const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+            const tilt = Math.sin(time * 0.001 + card.phaseOffset) * 8;
+            card.element.style.transform = `translate(${card.x}px, ${card.y}px) rotate(${angle + 90 + tilt}deg)`;
+          } else {
+            card.element.classList.remove('near');
+            // Normal movement with sine wave
+            const sineOffset = Math.sin(time * 0.0008 + card.phaseOffset) * 25;
+            card.x += card.speedX;
+            card.y += card.speedY;
+            card.rotation += card.rotationSpeed;
+            
+            // Wrap edges
+            if (card.x < -card.size.w) card.x = window.innerWidth;
+            if (card.x > window.innerWidth) card.x = -card.size.w;
+            if (card.y < -card.size.h) card.y = window.innerHeight;
+            if (card.y > window.innerHeight) card.y = -card.size.h;
+
+            card.element.style.transform = `translate(${card.x + sineOffset}px, ${card.y}px) rotate(${card.rotation}deg)`;
+          }
+        });
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // Layer 4: Glitch Effect
+    function initGlitch() {
+      const glitchEl = document.querySelector('.hero-yellow-line');
+      if (!glitchEl) return;
+
+      function triggerGlitch() {
+        if (!isPageVisible) {
+          setTimeout(triggerGlitch, 4000 + Math.random() * 6000);
+          return;
+        }
+        glitchEl.style.animation = 'none';
+        glitchEl.offsetHeight; // reflow
+        glitchEl.style.animation = 'glitch 0.3s steps(1) forwards';
+        setTimeout(triggerGlitch, 4000 + Math.random() * 6000);
+      }
+      setTimeout(triggerGlitch, 2000);
+    }
+
+    // Layer 5: Click Burst Effect
+    function initClickBurst() {
+      const hero = document.getElementById('hero');
+      if (!hero) return;
+
+      hero.addEventListener('click', (e) => {
+        const burst = document.createElement('div');
+        burst.className = 'click-burst';
+        burst.style.left = e.clientX + 'px';
+        burst.style.top = e.clientY + 'px';
+        document.body.appendChild(burst);
+        burst.addEventListener('animationend', () => burst.remove());
+      });
+    }
+
+    // Sticky Header
+    function initStickyHeader() {
+      const header = document.getElementById('stickyHeader');
+      const hero = document.getElementById('hero');
+      
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > window.innerHeight) {
+          header.classList.add('visible');
+        } else {
+          header.classList.remove('visible');
+        }
+      });
+    }
+
+    // Scroll Animations
+    function initScrollAnimations() {
+      const observerOptions = {
+        threshold: 0.2,
+        rootMargin: '0px 0px -50px 0px'
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, observerOptions);
+
+      document.querySelectorAll('.section-heading, .section-subtext').forEach(el => {
+        observer.observe(el);
+      });
+    }
+
+    // Counter Animations
+    function animateCounter(element, target, prefix = '', suffix = '') {
+      const duration = 2000;
+      const start = 0;
+      const increment = target / (duration / 16);
+      let current = start;
+
+      const updateCounter = () => {
+        current += increment;
+        if (current < target) {
+          if (target > 1000) {
+            element.textContent = prefix + Math.floor(current).toLocaleString() + suffix;
+          } else if (target === 5) {
+            element.textContent = prefix + Math.floor(current) + '×' + suffix;
+          } else if (target === 2) {
+            element.textContent = prefix + '<' + Math.floor(current) + ' SEC' + suffix;
+          } else {
+            element.textContent = prefix + Math.floor(current).toLocaleString() + suffix;
+          }
+          requestAnimationFrame(updateCounter);
+        } else {
+          if (target > 1000) {
+            element.textContent = prefix + target.toLocaleString() + suffix;
+          } else if (target === 5) {
+            element.textContent = prefix + target + '×' + suffix;
+          } else if (target === 2) {
+            element.textContent = prefix + '<' + target + ' SEC' + suffix;
+          } else {
+            element.textContent = prefix + target.toLocaleString() + suffix;
+          }
+        }
+      };
+
+      updateCounter();
+    }
+
+    function initStatsAnimation() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !entry.target.dataset.animated) {
+            const target = parseInt(entry.target.dataset.target);
+            entry.target.dataset.animated = 'true';
+            animateCounter(entry.target, target);
+          }
+        });
+      }, { threshold: 0.5 });
+
+      document.querySelectorAll('.stat-number').forEach(el => {
+        observer.observe(el);
+      });
+    }
+
+    // Progress Bar Animation
+    function initProgressBar() {
+      const progressFill = document.getElementById('progressFill');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            progressFill.classList.add('animate');
+          }
+        });
+      }, { threshold: 0.5 });
+
+      const progressContainer = document.querySelector('.progress-container');
+      if (progressContainer) {
+        observer.observe(progressContainer);
+      }
+    }
+
+    // Waitlist Counter
+    let waitlistCount = 2848;
+    function updateWaitlistCounter() {
+      const counter = document.getElementById('waitlistCounter');
+      const headerCounter = document.getElementById('headerCounter');
+      if (counter) {
+        waitlistCount++;
+        counter.textContent = waitlistCount.toLocaleString();
+        if (headerCounter) {
+          headerCounter.textContent = waitlistCount.toLocaleString() + ' waiting';
+        }
+      }
+    }
+
+    setInterval(updateWaitlistCounter, 8000 + Math.random() * 4000);
+
+
+    // Waitlist Form Submit
+    function handleWaitlistSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('waitlistInput');
+      const value = input.value.trim();
+      
+      if (!value.includes('@') || !value.includes('.')) {
+        input.style.animation = 'shake 0.4s';
+        setTimeout(() => input.style.animation = '', 400);
+        return;
+      }
+
+      // Save to localStorage
+      const position = Math.floor(Math.random() * 400) + 2800;
+      const referralCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      
+      localStorage.setItem('rizzz_waitlist', JSON.stringify({
+        hasJoined: true,
+        waitlistPosition: position,
+        referralCode: referralCode,
+        referralCount: 0
+      }));
+
+      // Show success state
+      document.getElementById('waitlistForm').style.display = 'none';
+      document.getElementById('successState').classList.add('show');
+      document.getElementById('successPosition').textContent = `Position #${position.toLocaleString()} of 10,000`;
+      document.getElementById('referralUrl').textContent = `https://early.rizzz.fun?ref=${referralCode}`;
+    }
+
+    // Demo Functions
+    let selectedCard = 'a';
+    let selectedMultiplier = 3.8;
+    let currentUnit = 'USDC';
+
+    function selectCard(card) {
+      selectedCard = card;
+      selectedMultiplier = card === 'a' ? 3.8 : 1.2;
+      updatePayout();
+    }
+
+    function setUnit(unit) {
+      currentUnit = unit;
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.textContent === unit) btn.classList.add('active');
+      });
+      updatePayout();
+    }
+
+    function updatePayout() {
+      const stakeInput = document.getElementById('stakeInput');
+      const stake = parseFloat(stakeInput.value) || 0;
+      const payout = stake * selectedMultiplier;
+      document.getElementById('payoutAmount').textContent = `$${payout.toFixed(2)} (${selectedMultiplier}×)`;
+    }
+
+    function placePrediction() {
+      const stakeInput = document.getElementById('stakeInput');
+      const stake = parseFloat(stakeInput.value) || 10;
+      const payout = stake * selectedMultiplier;
+      const creator = selectedCard === 'a' ? '@dancequeen' : '@cookmaster';
+      
+      document.getElementById('modalText').textContent = `You staked $${stake} ${currentUnit} on ${creator} at ${selectedMultiplier}×`;
+      document.getElementById('modalAmount').textContent = `Potential win: $${payout.toFixed(2)}`;
+      document.getElementById('successModal').classList.add('show');
+
+      // Countdown timer
+      let seconds = 47 * 60 + 23;
+      const countdownEl = document.getElementById('countdown');
+      const interval = setInterval(() => {
+        seconds--;
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        countdownEl.textContent = `Results in: ${mins}:${secs.toString().padStart(2, '0')}`;
+        if (seconds <= 0) clearInterval(interval);
+      }, 1000);
+    }
+
+    // Share Functions
+    function getReferralLink() {
+      const saved = localStorage.getItem('rizzz_waitlist');
+      if (saved) {
+        const data = JSON.parse(saved);
+        return `https://early.rizzz.fun?ref=${data.referralCode}`;
+      }
+      return 'https://early.rizzz.fun';
+    }
+
+    function shareToTwitter() {
+      const text = encodeURIComponent('I just joined the @Rizzz_fun waitlist — predict viral reels & win crypto with 5× multipliers. Early access only:');
+      const url = encodeURIComponent(getReferralLink());
+      window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+    }
+
+    function shareToTelegram() {
+      const text = encodeURIComponent('I just joined the @Rizzz_fun waitlist — predict viral reels & win crypto with 5× multipliers. Early access only:');
+      const url = encodeURIComponent(getReferralLink());
+      window.open(`https://t.me/share/url?url=${url}&text=${text}`, '_blank');
+    }
+
+    function shareToWhatsApp() {
+      const text = encodeURIComponent('I just joined the @Rizzz_fun waitlist — predict viral reels & win crypto with 5× multipliers. Early access only:');
+      const url = encodeURIComponent(getReferralLink());
+      window.open(`https://wa.me/?text=${text}%20${url}`, '_blank');
+    }
+
+    function copyReferralLink() {
+      const url = document.getElementById('referralUrl').textContent;
+      navigator.clipboard.writeText(url);
+      const btn = event.target;
+      const original = btn.textContent;
+      btn.textContent = 'COPIED ✓';
+      setTimeout(() => btn.textContent = original, 1500);
+    }
+
+    // Mobile CTA Bar
+    function initMobileCTA() {
+      if (window.innerWidth > 768) {
+        document.getElementById('mobileCTA').style.display = 'none';
+        return;
+      }
+      
+      const ctaBar = document.getElementById('mobileCTA');
+      const waitlistSection = document.getElementById('waitlist');
+      
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          // Show CTA when waitlist section is not visible
+          if (!entry.isIntersecting && window.scrollY > window.innerHeight) {
+            ctaBar.classList.add('visible');
+          } else {
+            ctaBar.classList.remove('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      if (waitlistSection) {
+        observer.observe(waitlistSection);
+      }
+
+      // Also check on scroll
+      window.addEventListener('scroll', () => {
+        if (window.innerWidth > 768) return;
+        const rect = waitlistSection.getBoundingClientRect();
+        const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+        if (!isVisible && window.scrollY > window.innerHeight) {
+          ctaBar.classList.add('visible');
+        } else {
+          ctaBar.classList.remove('visible');
+        }
+      });
+    }
+
+    // Utility Functions
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Check if user already joined
+    function checkExistingJoin() {
+      const saved = localStorage.getItem('rizzz_waitlist');
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.hasJoined) {
+          document.getElementById('waitlistForm').style.display = 'none';
+          document.getElementById('successState').classList.add('show');
+          document.getElementById('successPosition').textContent = `Position #${data.waitlistPosition.toLocaleString()} of 10,000`;
+          document.getElementById('referralUrl').textContent = `https://early.rizzz.fun?ref=${data.referralCode}`;
+          waitlistCount = data.waitlistPosition;
+          document.getElementById('waitlistCounter').textContent = waitlistCount.toLocaleString();
+        }
+      }
+    }
+
+    // Initialize everything
+    window.addEventListener('DOMContentLoaded', () => {
+      // Hero effects (layered)
+      initMouseGlow();
+      initParticles();
+      initFloatingReels();
+      initGlitch();
+      initClickBurst();
+      
+      // Other initializations
+      initStickyHeader();
+      initScrollAnimations();
+      initStatsAnimation();
+      initProgressBar();
+      initMobileCTA();
+      checkExistingJoin();
+      
+      // Add shake animation
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-10px); }
+          75% { transform: translateX(10px); }
+        }
+      `;
+      document.head.appendChild(style);
+    });
+
+    // Close modal on click outside
+    document.getElementById('successModal').addEventListener('click', (e) => {
+      if (e.target.id === 'successModal') {
+        e.target.classList.remove('show');
+      }
+    });
+  </script>
+</body>
+</html>
